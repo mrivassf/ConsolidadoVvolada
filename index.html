@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SmartCloud POS · Vista por Artículo — En Preparación</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0d0030;--navy2:#160048;
+  --acc:#6c4ff0;--acc-s:rgba(108,79,240,.1);--acc-s2:rgba(108,79,240,.18);
+  --g50:#f6f6fa;--g100:#eeeef5;--g200:#d8d8e5;--g300:#babacf;
+  --g400:#8888a8;--g600:#505068;--g800:#18182c;
+  --green:#0f9e6e;--green-s:rgba(15,158,110,.1);
+  --red:#d94040;--red-s:rgba(217,64,64,.12);--red-b:rgba(217,64,64,.22);
+  --amber:#b87010;--amber-s:rgba(184,112,16,.1);
+  --c-prep:#2563d4;--c-prep-bg:rgba(37,99,212,.08);
+  --r:6px;--rl:10px;--rxl:14px;
+  --sh:0 2px 8px rgba(0,0,0,.08);--sh-lg:0 8px 32px rgba(0,0,0,.16);
+  --ff:'Segoe UI',system-ui,sans-serif;
+}
+html,body{height:100%;font-family:var(--ff);font-size:13px;color:var(--g800);background:var(--g50);display:flex;flex-direction:column;overflow:hidden}
+
+/* ── TOPBAR ── */
+#topbar{height:46px;background:var(--navy);display:flex;align-items:center;padding:0 14px;gap:10px;flex-shrink:0}
+.logo b{font-size:15px;color:#fff;font-weight:700;letter-spacing:-.4px}.logo b span{color:#a78bfa}
+.logo small{font-size:8px;color:rgba(255,255,255,.3);text-transform:uppercase;letter-spacing:.12em;display:block;margin-top:1px}
+.tbc{font-size:9px;color:rgba(255,255,255,.4);line-height:1.5;margin-left:10px}.tbc b{color:rgba(255,255,255,.78);font-size:10px;display:block}
+#tb-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.tb-user{text-align:right;font-size:9px;color:rgba(255,255,255,.45);line-height:1.5}.tb-user b{color:rgba(255,255,255,.82);font-size:10px;display:block}
+.av{width:26px;height:26px;background:var(--acc);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:9px;font-weight:700}
+
+/* ── MODAL WRAPPER ── */
+#wrapper{flex:1;display:flex;align-items:center;justify-content:center;background:rgba(13,0,48,.45);overflow:hidden;padding:12px}
+
+/* ── MODAL ── */
+.modal{background:#fff;border-radius:var(--rxl);box-shadow:var(--sh-lg);width:680px;max-width:100%;max-height:90vh;display:flex;flex-direction:column;overflow:hidden}
+
+/* ── MODAL HEADER ── */
+.mhdr{padding:14px 18px 10px;border-bottom:1px solid var(--g100);flex-shrink:0}
+.mhdr-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.mhdr-icon{width:32px;height:32px;background:var(--c-prep-bg);border:1.5px solid rgba(37,99,212,.2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.mhdr-title{font-size:14px;font-weight:700;flex:1}
+.mhdr-subtitle{font-size:10px;color:var(--g400);margin-top:1px}
+.mhdr-x{background:none;border:none;cursor:pointer;color:var(--g400);font-size:18px;line-height:1;padding:2px 4px;border-radius:var(--r)}
+.mhdr-x:hover{background:var(--g100);color:var(--g800)}
+
+/* ── SUMMARY BAR ── */
+.summary-bar{display:flex;gap:6px;flex-wrap:wrap}
+.sb-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;font-size:10px;font-weight:600;border:1px solid}
+.sb-chip.quiebre{background:var(--red-s);color:var(--red);border-color:rgba(217,64,64,.25)}
+.sb-chip.ok{background:var(--green-s);color:var(--green);border-color:rgba(15,158,110,.2)}
+.sb-chip.pedidos{background:var(--c-prep-bg);color:var(--c-prep);border-color:rgba(37,99,212,.2)}
+
+/* ── SEARCH ── */
+.search-bar{padding:8px 18px;border-bottom:1px solid var(--g100);flex-shrink:0}
+.search-inp{width:100%;padding:6px 10px 6px 30px;border:1.5px solid var(--g200);border-radius:var(--r);font-size:11px;font-family:var(--ff);color:var(--g800);outline:none;background:var(--g50) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238888a8' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.35-4.35'/%3E%3C/svg%3E") 9px center no-repeat;transition:border .15s}
+.search-inp:focus{border-color:var(--acc);background-color:#fff}
+
+/* ── BODY ── */
+.mbody{flex:1;overflow-y:auto;padding:0}
+
+/* ── SECTION ── */
+.section-hdr{display:flex;align-items:center;gap:8px;padding:10px 18px 6px;position:sticky;top:0;background:#fff;z-index:10;border-bottom:1px solid var(--g100)}
+.section-hdr.quiebre-hdr{background:#fff}
+.section-badge{font-size:9px;font-weight:700;padding:2px 7px;border-radius:99px}
+.section-badge.q{background:var(--red-s);color:var(--red);border:1px solid rgba(217,64,64,.2)}
+.section-badge.ok{background:var(--green-s);color:var(--green);border:1px solid rgba(15,158,110,.2)}
+.section-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--g400)}
+.section-count{font-size:10px;color:var(--g300);margin-left:auto}
+
+/* ── ARTICLE ROW ── */
+.art-row{border-bottom:1px solid var(--g100)}
+.art-row:last-child{border-bottom:none}
+
+/* ── ARTICLE HEADER ── */
+.art-hdr{display:flex;align-items:center;gap:10px;padding:10px 18px;cursor:pointer;transition:background .1s;user-select:none}
+.art-hdr:hover{background:var(--g50)}
+.art-hdr.expanded{background:var(--g50)}
+.art-expand{font-size:10px;color:var(--g300);transition:transform .2s;flex-shrink:0;width:14px}
+.art-expand.open{transform:rotate(90deg)}
+.art-name{font-size:12px;font-weight:600;flex:1;min-width:0}
+.art-sku{font-size:9px;color:var(--g400);font-weight:400;margin-left:5px}
+
+/* ── STOCK INFO ── */
+.stock-info{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.si-item{display:flex;flex-direction:column;align-items:flex-end;min-width:58px}
+.si-lbl{font-size:8px;color:var(--g400);text-transform:uppercase;letter-spacing:.04em;margin-bottom:1px}
+.si-val{font-size:13px;font-weight:700}
+.si-val.ok{color:var(--green)}
+.si-val.quiebre{color:var(--red)}
+.si-divider{width:1px;height:28px;background:var(--g200);flex-shrink:0}
+
+/* ── QUIEBRE BADGE ── */
+.quiebre-tag{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:99px;font-size:9px;font-weight:700;background:var(--red-s);color:var(--red);border:1px solid rgba(217,64,64,.25);flex-shrink:0}
+
+/* ── PROGRESS BAR ── */
+.prog-wrap{width:64px;flex-shrink:0}
+.prog-bar{height:4px;background:var(--g100);border-radius:99px;overflow:hidden;margin-top:3px}
+.prog-fill{height:100%;border-radius:99px;transition:width .3s}
+.prog-fill.ok{background:var(--green)}
+.prog-fill.quiebre{background:var(--red)}
+.prog-pct{font-size:8px;color:var(--g400);text-align:right;margin-bottom:1px}
+
+/* ── DESGLOSE TABLE ── */
+.desglose{display:none;background:var(--g50);border-top:1px solid var(--g100)}
+.desglose.open{display:block}
+.desglose-hdr{display:grid;grid-template-columns:80px 1fr 1fr 110px;gap:8px;padding:6px 18px 6px 42px;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--g400);border-bottom:1px solid var(--g200)}
+.desglose-row{display:grid;grid-template-columns:80px 1fr 1fr 110px;gap:8px;padding:8px 18px 8px 42px;border-bottom:1px solid var(--g100);align-items:center;transition:background .1s}
+.desglose-row:last-child{border-bottom:none}
+.desglose-row:hover{background:rgba(108,79,240,.03)}
+.desglose-row.modified{background:rgba(108,79,240,.05)}
+.dr-ped{font-size:11px;font-weight:700;color:var(--acc)}
+.dr-cli{font-size:11px;font-weight:500}
+.dr-loc{font-size:9px;color:var(--g400);margin-top:1px}
+.dr-orig{font-size:9px;color:var(--g400)}
+
+/* ── QTY EDITOR ── */
+.qty-editor{display:flex;align-items:center;gap:0;justify-content:flex-end}
+.qty-btn{width:26px;height:26px;border:1.5px solid var(--g200);background:#fff;cursor:pointer;font-size:14px;font-weight:600;color:var(--g600);display:flex;align-items:center;justify-content:center;transition:all .12s;line-height:1;flex-shrink:0}
+.qty-btn:hover{background:var(--acc-s);border-color:var(--acc);color:var(--acc)}
+.qty-btn:active{transform:scale(.93)}
+.qty-btn.minus{border-radius:var(--r) 0 0 var(--r);border-right:none}
+.qty-btn.plus{border-radius:0 var(--r) var(--r) 0;border-left:none}
+.qty-inp{width:40px;height:26px;border:1.5px solid var(--g200);border-left:none;border-right:none;text-align:center;font-size:12px;font-weight:700;font-family:var(--ff);color:var(--g800);background:#fff;outline:none;-moz-appearance:textfield}
+.qty-inp::-webkit-inner-spin-button,.qty-inp::-webkit-outer-spin-button{-webkit-appearance:none}
+.qty-inp:focus{border-color:var(--acc);background:var(--acc-s);z-index:1;position:relative}
+.qty-inp.modified{border-color:var(--acc);background:var(--acc-s);color:var(--acc)}
+.qty-orig{font-size:9px;color:var(--g400);text-align:right;margin-top:2px}
+.qty-orig.changed{color:var(--acc)}
+
+/* ── DESGLOSE TOTAL ROW ── */
+.desglose-total{display:grid;grid-template-columns:80px 1fr 1fr 110px;gap:8px;padding:7px 18px 7px 42px;background:rgba(37,99,212,.04);border-top:1.5px solid rgba(37,99,212,.15)}
+.dt-lbl{font-size:9px;font-weight:700;color:var(--c-prep);grid-column:1/4;display:flex;align-items:center;gap:4px}
+.dt-val{font-size:13px;font-weight:700;text-align:right}
+.dt-val.quiebre{color:var(--red)}
+.dt-val.ok{color:var(--green)}
+
+/* ── FOOTER ── */
+.mfoot{padding:12px 18px;border-top:1px solid var(--g100);display:flex;align-items:center;gap:8px;flex-shrink:0;background:#fff}
+.changes-pill{flex:1;font-size:10px;color:var(--g400);display:flex;align-items:center;gap:5px}
+.changes-pill b{color:var(--acc);font-weight:700}
+.btn{padding:7px 16px;border-radius:var(--r);font-size:11px;font-weight:600;cursor:pointer;border:none;font-family:var(--ff);transition:all .12s;white-space:nowrap}
+.btn-sec{background:var(--g100);color:var(--g800);border:1px solid var(--g200)}.btn-sec:hover{background:var(--g200)}
+.btn-pri{background:var(--acc);color:#fff}.btn-pri:hover{background:#5840d0}
+.btn-pri:disabled{opacity:.4;cursor:not-allowed}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(8px);background:var(--g800);color:#fff;font-size:11px;padding:7px 16px;border-radius:99px;z-index:9999;opacity:0;pointer-events:none;transition:all .2s;white-space:nowrap}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.ok{background:var(--green)}
+
+/* ── EMPTY ── */
+.empty{padding:24px;text-align:center;color:var(--g400);font-size:12px}
+
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--g200);border-radius:4px}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div id="topbar">
+  <div class="logo"><b>Smart<span>Cloud</span></b><small>POS Mayorista</small></div>
+  <div class="tbc"><span>Franquicia</span><b>Norte Centro</b></div>
+  <div class="tbc"><span>Turno</span><b>#T-0842 — Hoy</b></div>
+  <div id="tb-right">
+    <div class="tb-user"><span>Colaborador</span><b>García, M.</b></div>
+    <div class="av">GM</div>
+  </div>
+</div>
+
+<!-- WRAPPER (simula el modal sobre el kanban) -->
+<div id="wrapper">
+<div class="modal">
+
+  <!-- HEADER -->
+  <div class="mhdr">
+    <div class="mhdr-top">
+      <div class="mhdr-icon">📦</div>
+      <div style="flex:1">
+        <div class="mhdr-title">Vista por artículo — Pedidos en Preparación</div>
+        <div class="mhdr-subtitle">Desde esta vista podés ajustar unidades para evitar quiebres de stock</div>
+      </div>
+      <button class="mhdr-x" onclick="toast('Cerrando vista...')">✕</button>
+    </div>
+    <div class="summary-bar">
+      <span class="sb-chip quiebre" id="chip-quiebre">⚠ 2 artículos con quiebre</span>
+      <span class="sb-chip ok" id="chip-ok">✅ 4 artículos con stock suficiente</span>
+      <span class="sb-chip pedidos">📦 6 pedidos en preparación</span>
+    </div>
+  </div>
+
+  <!-- SEARCH -->
+  <div class="search-bar">
+    <input type="text" class="search-inp" placeholder="Buscar artículo..." oninput="filtrar(this.value)" id="search-inp">
+  </div>
+
+  <!-- BODY -->
+  <div class="mbody" id="mbody">
+
+    <!-- ── SECCIÓN QUIEBRE ── -->
+    <div class="section-hdr quiebre-hdr" id="sec-quiebre-hdr">
+      <span class="section-badge q">⚠ QUIEBRE</span>
+      <span class="section-title">Artículos con quiebre de stock</span>
+      <span class="section-count" id="cnt-quiebre">2 artículos</span>
+    </div>
+
+    <!-- ARTÍCULO 1: Almendrado x8 — QUIEBRE -->
+    <div class="art-row" data-nombre="Almendrado x8" data-quiebre="true" id="art-ALM">
+      <div class="art-hdr" onclick="toggleArt('ALM')">
+        <span class="art-expand" id="exp-ALM">▶</span>
+        <span class="art-name">Almendrado x8 <span class="art-sku">SKU-0041</span></span>
+        <span class="quiebre-tag">⚠ Quiebre</span>
+        <div class="stock-info">
+          <div class="si-item">
+            <span class="si-lbl">Stock disp.</span>
+            <span class="si-val quiebre" id="stock-ALM">18</span>
+          </div>
+          <div class="si-divider"></div>
+          <div class="si-item">
+            <span class="si-lbl">En prep.</span>
+            <span class="si-val quiebre" id="enprep-ALM">24</span>
+          </div>
+          <div class="prog-wrap">
+            <div class="prog-pct" id="pct-ALM">133%</div>
+            <div class="prog-bar"><div class="prog-fill quiebre" id="prog-ALM" style="width:100%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="desglose" id="des-ALM">
+        <div class="desglose-hdr">
+          <div>Pedido</div>
+          <div>Cliente</div>
+          <div>Locación</div>
+          <div style="text-align:right">Unidades</div>
+        </div>
+        <div class="desglose-row" id="row-ALM-P001" data-art="ALM" data-ped="P001">
+          <div class="dr-ped">PED 0041</div>
+          <div><div class="dr-cli">Distribuidora El Sol</div></div>
+          <div class="dr-orig">Sucursal Centro</div>
+          <div>
+            <div class="qty-editor">
+              <button class="qty-btn minus" onclick="cambiarQty('ALM','P001',-1)">−</button>
+              <input type="number" class="qty-inp" id="qty-ALM-P001" value="10" min="0" onchange="onQtyChange('ALM','P001',this)" oninput="onQtyChange('ALM','P001',this)">
+              <button class="qty-btn plus" onclick="cambiarQty('ALM','P001',1)">+</button>
+            </div>
+            <div class="qty-orig" id="orig-ALM-P001">Original: 10</div>
+          </div>
+        </div>
+        <div class="desglose-row" id="row-ALM-P002" data-art="ALM" data-ped="P002">
+          <div class="dr-ped">PED 0039</div>
+          <div><div class="dr-cli">Mayorista Norte</div></div>
+          <div class="dr-orig">Sede Central</div>
+          <div>
+            <div class="qty-editor">
+              <button class="qty-btn minus" onclick="cambiarQty('ALM','P002',-1)">−</button>
+              <input type="number" class="qty-inp" id="qty-ALM-P002" value="8" min="0" onchange="onQtyChange('ALM','P002',this)" oninput="onQtyChange('ALM','P002',this)">
+              <button class="qty-btn plus" onclick="cambiarQty('ALM','P002',1)">+</button>
+            </div>
+            <div class="qty-orig" id="orig-ALM-P002">Original: 8</div>
+          </div>
+        </div>
+        <div class="desglose-row" id="row-ALM-P003" data-art="ALM" data-ped="P003">
+          <div class="dr-ped">PED 0037</div>
+          <div><div class="dr-cli">Kiosco Central</div></div>
+          <div class="dr-orig">Local Principal</div>
+          <div>
+            <div class="qty-editor">
+              <button class="qty-btn minus" onclick="cambiarQty('ALM','P003',-1)">−</button>
+              <input type="number" class="qty-inp" id="qty-ALM-P003" value="6" min="0" onchange="onQtyChange('ALM','P003',this)" oninput="onQtyChange('ALM','P003',this)">
+              <button class="qty-btn plus" onclick="cambiarQty('ALM','P003',1)">+</button>
+            </div>
+            <div class="qty-orig" id="orig-ALM-P003">Original: 6</div>
+          </div>
+        </div>
+        <div class="desglose-total">
+          <div class="dt-lbl">📦 Total en preparación</div>
+          <div class="dt-val quiebre" id="tot-ALM">24 u · ⚠ supera stock (18 u)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ARTÍCULO 2: Palito Limón x24 — QUIEBRE -->
+    <div class="art-row" data-nombre="Palito Limón x24" data-quiebre="true" id="art-PAL">
+      <div class="art-hdr" onclick="toggleArt('PAL')">
+        <span class="art-expand" id="exp-PAL">▶</span>
+        <span class="art-name">Palito Limón x24 <span class="art-sku">SKU-0017</span></span>
+        <span class="quiebre-tag">⚠ Quiebre</span>
+        <div class="stock-info">
+          <div class="si-item">
+            <span class="si-lbl">Stock disp.</span>
+            <span class="si-val quiebre" id="stock-PAL">30</span>
+          </div>
+          <div class="si-divider"></div>
+          <div class="si-item">
+            <span class="si-lbl">En prep.</span>
+            <span class="si-val quiebre" id="enprep-PAL">36</span>
+          </div>
+          <div class="prog-wrap">
+            <div class="prog-pct" id="pct-PAL">120%</div>
+            <div class="prog-bar"><div class="prog-fill quiebre" id="prog-PAL" style="width:100%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="desglose" id="des-PAL">
+        <div class="desglose-hdr">
+          <div>Pedido</div>
+          <div>Cliente</div>
+          <div>Locación</div>
+          <div style="text-align:right">Unidades</div>
+        </div>
+        <div class="desglose-row" id="row-PAL-P001" data-art="PAL" data-ped="P001">
+          <div class="dr-ped">PED 0041</div>
+          <div><div class="dr-cli">Distribuidora El Sol</div></div>
+          <div class="dr-orig">Sucursal Centro</div>
+          <div>
+            <div class="qty-editor">
+              <button class="qty-btn minus" onclick="cambiarQty('PAL','P001',-1)">−</button>
+              <input type="number" class="qty-inp" id="qty-PAL-P001" value="12" min="0" onchange="onQtyChange('PAL','P001',this)" oninput="onQtyChange('PAL','P001',this)">
+              <button class="qty-btn plus" onclick="cambiarQty('PAL','P001',1)">+</button>
+            </div>
+            <div class="qty-orig" id="orig-PAL-P001">Original: 12</div>
+          </div>
+        </div>
+        <div class="desglose-row" id="row-PAL-P004" data-art="PAL" data-ped="P004">
+          <div class="dr-ped">PED 0038</div>
+          <div><div class="dr-cli">Super La Esquina</div></div>
+          <div class="dr-orig">Av. San Martín</div>
+          <div>
+            <div class="qty-editor">
+              <button class="qty-btn minus" onclick="cambiarQty('PAL','P004',-1)">−</button>
+              <input type="number" class="qty-inp" id="qty-PAL-P004" value="24" min="0" onchange="onQtyChange('PAL','P004',this)" oninput="onQtyChange('PAL','P004',this)">
+              <button class="qty-btn plus" onclick="cambiarQty('PAL','P004',1)">+</button>
+            </div>
+            <div class="qty-orig" id="orig-PAL-P004">Original: 24</div>
+          </div>
+        </div>
+        <div class="desglose-total">
+          <div class="dt-lbl">📦 Total en preparación</div>
+          <div class="dt-val quiebre" id="tot-PAL">36 u · ⚠ supera stock (30 u)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SECCIÓN SIN QUIEBRE ── -->
+    <div class="section-hdr" id="sec-ok-hdr">
+      <span class="section-badge ok">✅ SIN QUIEBRE</span>
+      <span class="section-title">Artículos con stock suficiente</span>
+      <span class="section-count" id="cnt-ok">4 artículos</span>
+    </div>
+
+    <!-- ARTÍCULO 3: Bombón Escocés x8 — OK -->
+    <div class="art-row" data-nombre="Bombón Escocés x8" data-quiebre="false" id="art-BOM">
+      <div class="art-hdr" onclick="toggleArt('BOM')">
+        <span class="art-expand" id="exp-BOM">▶</span>
+        <span class="art-name">Bombón Escocés x8 <span class="art-sku">SKU-0022</span></span>
+        <div class="stock-info">
+          <div class="si-item">
+            <span class="si-lbl">Stock disp.</span>
+            <span class="si-val ok" id="stock-BOM">48</span>
+          </div>
+          <div class="si-divider"></div>
+          <div class="si-item">
+            <span class="si-lbl">En prep.</span>
+            <span class="si-val ok" id="enprep-BOM">20</span>
+          </div>
+          <div class="prog-wrap">
+            <div class="prog-pct" id="pct-BOM">42%</div>
+            <div class="prog-bar"><div class="prog-fill ok" id="prog-BOM" style="width:42%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="desglose" id="des-BOM">
+        <div class="desglose-hdr">
+          <div>Pedido</div>
+          <div>Cliente</div>
+          <div>Locación</div>
+          <div style="text-align:right">Unidades</div>
+        </div>
+        <div class="desglose-row" id="row-BOM-P002" data-art="BOM" data-ped="P002">
+          <div class="dr-ped">PED 0039</div>
+          <div><div class="dr-cli">Mayorista Norte</div></div>
+          <div class="dr-orig">Sede Central</div>
+          <div>
+            <div class="qty-editor">
+              <button class="qty-btn minus" onclick="cambiarQty('BOM','P002',-1)">−</button>
+              <input type="number" class="qty-inp" id="qty-BOM-P002" value="12" min="0" onchange="onQtyChange('BOM','P002',this)" oninput="onQtyChange('BOM','P002',this)">
+              <button class="qty-btn plus" onclick="cambiarQty('BOM','P002',1)">+</button>
+            </div>
+            <div class="qty-orig" id="orig-BOM-P002">Original: 12</div>
+          </div>
+        </div>
+        <div class="desglose-row" id="row-BOM-P005" data-art="BOM" data-ped="P005">
+          <div class="dr-ped">PED 0036</div>
+          <div><div class="dr-cli">Heladería Palermo</div></div>
+          <div class="dr-orig">Siempreviva 742</div>
+          <div>
+            <div class="qty-editor">
+              <button class="qty-btn minus" onclick="cambiarQty('BOM','P005',-1)">−</button>
+              <input type="number" class="qty-inp" id="qty-BOM-P005" value="8" min="0" onchange="onQtyChange('BOM','P005',this)" oninput="onQtyChange('BOM','P005',this)">
+              <button class="qty-btn plus" onclick="cambiarQty('BOM','P005',1)">+</button>
+            </div>
+            <div class="qty-orig" id="orig-BOM-P005">Original: 8</div>
+          </div>
+        </div>
+        <div class="desglose-total">
+          <div class="dt-lbl">📦 Total en preparación</div>
+          <div class="dt-val ok" id="tot-BOM">20 u · stock suficiente (48 u disp.)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ARTÍCULO 4: Chicle Topline x50 — OK -->
+    <div class="art-row" data-nombre="Chicle Topline x50" data-quiebre="false" id="art-CHI">
+      <div class="art-hdr" onclick="toggleArt('CHI')">
+        <span class="art-expand" id="exp-CHI">▶</span>
+        <span class="art-name">Chicle Topline x50 <span class="art-sku">SKU-0055</span></span>
+        <div class="stock-info">
+          <div class="si-item">
+            <span class="si-lbl">Stock disp.</span>
+            <span class="si-val ok" id="stock-CHI">60</span>
+          </div>
+          <div class="si-divider"></div>
+          <div class="si-item">
+            <span class="si-lbl">En prep.</span>
+            <span class="si-val ok" id="enprep-CHI">18</span>
+          </div>
+          <div class="prog-wrap">
+            <div class="prog-pct" id="pct-CHI">30%</div>
+            <div class="prog-bar"><div class="prog-fill ok" id="prog-CHI" style="width:30%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="desglose" id="des-CHI">
+        <div class="desglose-hdr">
+          <div>Pedido</div>
+          <div>Cliente</div>
+          <div>Locación</div>
+          <div style="text-align:right">Unidades</div>
+        </div>
+        <div class="desglose-row" id="row-CHI-P003" data-art="CHI" data-ped="P003">
+          <div class="dr-ped">PED 0037</div>
+          <div><div class="dr-cli">Kiosco Central</div></div>
+          <div class="dr-orig">Local Principal</div>
+          <div>
+            <div class="qty-editor">
+              <button class="qty-btn minus" onclick="cambiarQty('CHI','P003',-1)">−</button>
+              <input type="number" class="qty-inp" id="qty-CHI-P003" value="10" min="0" onchange="onQtyChange('CHI','P003',this)" oninput="onQtyChange('CHI','P003',this)">
+              <button class="qty-btn plus" onclick="cambiarQty('CHI','P003',1)">+</button>
+            </div>
+            <div class="qty-orig" id="orig-CHI-P003">Original: 10</div>
+          </div>
+        </div>
+        <div class="desglose-row" id="row-CHI-P006" data-art="CHI" data-ped="P006">
+          <div class="dr-ped">PED 0035</div>
+          <div><div class="dr-cli">Distribuidora El Sol</div></div>
+          <div class="dr-orig">Sucursal Norte</div>
+          <div>
+            <div class="qty-editor">
+              <button class="qty-btn minus" onclick="cambiarQty('CHI','P006',-1)">−</button>
+              <input type="number" class="qty-inp" id="qty-CHI-P006" value="8" min="0" onchange="onQtyChange('CHI','P006',this)" oninput="onQtyChange('CHI','P006',this)">
+              <button class="qty-btn plus" onclick="cambiarQty('CHI','P006',1)">+</button>
+            </div>
+            <div class="qty-orig" id="orig-CHI-P006">Original: 8</div>
+          </div>
+        </div>
+        <div class="desglose-total">
+          <div class="dt-lbl">📦 Total en preparación</div>
+          <div class="dt-val ok" id="tot-CHI">18 u · stock suficiente (60 u disp.)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ARTÍCULO 5: Torta Helada 1/4 — OK -->
+    <div class="art-row" data-nombre="Torta Helada 1/4" data-quiebre="false" id="art-TH4">
+      <div class="art-hdr" onclick="toggleArt('TH4')">
+        <span class="art-expand" id="exp-TH4">▶</span>
+        <span class="art-name">Torta Helada 1/4 <span class="art-sku">SKU-0031</span></span>
+        <div class="stock-info">
+          <div class="si-item">
+            <span class="si-lbl">Stock disp.</span>
+            <span class="si-val ok" id="stock-TH4">25</span>
+          </div>
+          <div class="si-divider"></div>
+          <div class="si-item">
+            <span class="si-lbl">En prep.</span>
+            <span class="si-val ok" id="enprep-TH4">8</span>
+          </div>
+          <div class="prog-wrap">
+            <div class="prog-pct" id="pct-TH4">32%</div>
+            <div class="prog-bar"><div class="prog-fill ok" id="prog-TH4" style="width:32%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="desglose" id="des-TH4">
+        <div class="desglose-hdr">
+          <div>Pedido</div>
+          <div>Cliente</div>
+          <div>Locación</div>
+          <div style="text-align:right">Unidades</div>
+        </div>
+        <div class="desglose-row" id="row-TH4-P005" data-art="TH4" data-ped="P005">
+          <div class="dr-ped">PED 0036</div>
+          <div><div class="dr-cli">Heladería Palermo</div></div>
+          <div class="dr-orig">Siempreviva 742</div>
+          <div>
+            <div class="qty-editor">
+              <button class="qty-btn minus" onclick="cambiarQty('TH4','P005',-1)">−</button>
+              <input type="number" class="qty-inp" id="qty-TH4-P005" value="8" min="0" onchange="onQtyChange('TH4','P005',this)" oninput="onQtyChange('TH4','P005',this)">
+              <button class="qty-btn plus" onclick="cambiarQty('TH4','P005',1)">+</button>
+            </div>
+            <div class="qty-orig" id="orig-TH4-P005">Original: 8</div>
+          </div>
+        </div>
+        <div class="desglose-total">
+          <div class="dt-lbl">📦 Total en preparación</div>
+          <div class="dt-val ok" id="tot-TH4">8 u · stock suficiente (25 u disp.)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ARTÍCULO 6: Torta Helada 1/2 — OK -->
+    <div class="art-row" data-nombre="Torta Helada 1/2" data-quiebre="false" id="art-TH2">
+      <div class="art-hdr" onclick="toggleArt('TH2')">
+        <span class="art-expand" id="exp-TH2">▶</span>
+        <span class="art-name">Torta Helada 1/2 <span class="art-sku">SKU-0032</span></span>
+        <div class="stock-info">
+          <div class="si-item">
+            <span class="si-lbl">Stock disp.</span>
+            <span class="si-val ok" id="stock-TH2">14</span>
+          </div>
+          <div class="si-divider"></div>
+          <div class="si-item">
+            <span class="si-lbl">En prep.</span>
+            <span class="si-val ok" id="enprep-TH2">6</span>
+          </div>
+          <div class="prog-wrap">
+            <div class="prog-pct" id="pct-TH2">43%</div>
+            <div class="prog-bar"><div class="prog-fill ok" id="prog-TH2" style="width:43%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="desglose" id="des-TH2">
+        <div class="desglose-hdr">
+          <div>Pedido</div>
+          <div>Cliente</div>
+          <div>Locación</div>
+          <div style="text-align:right">Unidades</div>
+        </div>
+        <div class="desglose-row" id="row-TH2-P004" data-art="TH2" data-ped="P004">
+          <div class="dr-ped">PED 0038</div>
+          <div><div class="dr-cli">Super La Esquina</div></div>
+          <div class="dr-orig">Av. San Martín</div>
+          <div>
+            <div class="qty-editor">
+              <button class="qty-btn minus" onclick="cambiarQty('TH2','P004',-1)">−</button>
+              <input type="number" class="qty-inp" id="qty-TH2-P004" value="6" min="0" onchange="onQtyChange('TH2','P004',this)" oninput="onQtyChange('TH2','P004',this)">
+              <button class="qty-btn plus" onclick="cambiarQty('TH2','P004',1)">+</button>
+            </div>
+            <div class="qty-orig" id="orig-TH2-P004">Original: 6</div>
+          </div>
+        </div>
+        <div class="desglose-total">
+          <div class="dt-lbl">📦 Total en preparación</div>
+          <div class="dt-val ok" id="tot-TH2">6 u · stock suficiente (14 u disp.)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EMPTY STATE (búsqueda sin resultados) -->
+    <div class="empty" id="empty-state" style="display:none">
+      No se encontraron artículos que coincidan con la búsqueda.
+    </div>
+
+  </div><!-- /mbody -->
+
+  <!-- FOOTER -->
+  <div class="mfoot">
+    <div class="changes-pill" id="changes-pill">
+      Sin cambios pendientes
+    </div>
+    <button class="btn btn-sec" onclick="descartarCambios()">Descartar</button>
+    <button class="btn btn-pri" id="btn-confirmar" onclick="confirmarCambios()" disabled>Confirmar cambios</button>
+  </div>
+
+</div><!-- /modal -->
+</div><!-- /wrapper -->
+
+<div id="toast"></div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────
+const ARTS = {
+  ALM: { stock: 18 },
+  PAL: { stock: 30 },
+  BOM: { stock: 48 },
+  CHI: { stock: 60 },
+  TH4: { stock: 25 },
+  TH2: { stock: 14 }
+};
+
+// Valores originales por artículo+pedido
+const ORIGINALES = {};
+// Valores actuales
+const ACTUALES = {};
+
+// Inicializar desde el DOM
+document.querySelectorAll('.qty-inp').forEach(inp => {
+  const row = inp.closest('.desglose-row');
+  const art = row.dataset.art;
+  const ped = row.dataset.ped;
+  const key = art + '_' + ped;
+  const val = parseInt(inp.value);
+  ORIGINALES[key] = val;
+  ACTUALES[key] = val;
+});
+
+// ── TOGGLE ARTÍCULO ──────────────────────────────────
+function toggleArt(id) {
+  const des = document.getElementById('des-' + id);
+  const exp = document.getElementById('exp-' + id);
+  const hdr = des.previousElementSibling;
+  const open = des.classList.contains('open');
+  des.classList.toggle('open', !open);
+  exp.classList.toggle('open', !open);
+  hdr.classList.toggle('expanded', !open);
+}
+
+// ── CAMBIAR CANTIDAD ──────────────────────────────────
+function cambiarQty(art, ped, delta) {
+  const inp = document.getElementById('qty-' + art + '-' + ped);
+  const val = Math.max(0, parseInt(inp.value || 0) + delta);
+  inp.value = val;
+  onQtyChange(art, ped, inp);
+}
+
+function onQtyChange(art, ped, inp) {
+  const key = art + '_' + ped;
+  const val = Math.max(0, parseInt(inp.value) || 0);
+  inp.value = val;
+  ACTUALES[key] = val;
+
+  const orig = ORIGINALES[key];
+  const changed = val !== orig;
+  inp.classList.toggle('modified', changed);
+
+  const origEl = document.getElementById('orig-' + art + '-' + ped);
+  origEl.classList.toggle('changed', changed);
+  origEl.textContent = changed ? 'Original: ' + orig + ' → ' + val : 'Original: ' + orig;
+
+  const row = document.getElementById('row-' + art + '-' + ped);
+  row.classList.toggle('modified', changed);
+
+  recalcularArt(art);
+  actualizarFooter();
+}
+
+// ── RECALCULAR TOTALES POR ARTÍCULO ──────────────────
+function recalcularArt(art) {
+  const stock = ARTS[art].stock;
+  // Sumar todos los pedidos de este artículo
+  let total = 0;
+  document.querySelectorAll('[data-art="' + art + '"] .qty-inp').forEach(inp => {
+    total += parseInt(inp.value) || 0;
+  });
+
+  const quiebre = total > stock;
+  const pct = stock > 0 ? Math.round((total / stock) * 100) : (total > 0 ? 999 : 0);
+
+  // Actualizar header del artículo
+  const enprep = document.getElementById('enprep-' + art);
+  enprep.textContent = total;
+  enprep.className = 'si-val ' + (quiebre ? 'quiebre' : 'ok');
+
+  const stockEl = document.getElementById('stock-' + art);
+  stockEl.className = 'si-val ' + (quiebre ? 'quiebre' : 'ok');
+
+  const pctEl = document.getElementById('pct-' + art);
+  pctEl.textContent = pct + '%';
+
+  const progEl = document.getElementById('prog-' + art);
+  progEl.style.width = Math.min(100, pct) + '%';
+  progEl.className = 'prog-fill ' + (quiebre ? 'quiebre' : 'ok');
+
+  // Badge quiebre en header
+  const artHdr = document.getElementById('art-' + art).querySelector('.art-hdr');
+  let badge = artHdr.querySelector('.quiebre-tag');
+  if (quiebre && !badge) {
+    badge = document.createElement('span');
+    badge.className = 'quiebre-tag';
+    badge.textContent = '⚠ Quiebre';
+    artHdr.insertBefore(badge, artHdr.querySelector('.stock-info'));
+  } else if (!quiebre && badge) {
+    badge.remove();
+  }
+
+  // Total row en desglose
+  const totEl = document.getElementById('tot-' + art);
+  if (quiebre) {
+    totEl.className = 'dt-val quiebre';
+    totEl.textContent = total + ' u · ⚠ supera stock (' + stock + ' u)';
+  } else {
+    totEl.className = 'dt-val ok';
+    totEl.textContent = total + ' u · stock suficiente (' + stock + ' u disp.)';
+  }
+
+  // Mover artículo entre secciones si cambió estado
+  moverArtSiCorresponde(art, quiebre);
+  actualizarContadores();
+}
+
+// ── MOVER ARTÍCULO ENTRE SECCIONES ───────────────────
+function moverArtSiCorresponde(art, quiebre) {
+  const artRow = document.getElementById('art-' + art);
+  const wasQuiebre = artRow.dataset.quiebre === 'true';
+  if (wasQuiebre === quiebre) return;
+
+  artRow.dataset.quiebre = quiebre ? 'true' : 'false';
+
+  const secQuiebre = document.getElementById('sec-quiebre-hdr');
+  const secOk = document.getElementById('sec-ok-hdr');
+
+  if (quiebre) {
+    // Insertar antes de la primera fila sin quiebre
+    const firstOkRow = document.querySelector('.art-row[data-quiebre="false"]');
+    if (firstOkRow) {
+      secOk.parentNode.insertBefore(artRow, firstOkRow);
+    } else {
+      secOk.parentNode.insertBefore(artRow, secOk);
+    }
+  } else {
+    // Insertar después del header de OK, respetando orden alfabético
+    const okRows = [...document.querySelectorAll('.art-row[data-quiebre="false"]')];
+    const nombre = artRow.dataset.nombre;
+    let insertBefore = null;
+    for (const r of okRows) {
+      if (r.id === artRow.id) continue;
+      if (r.dataset.nombre > nombre) { insertBefore = r; break; }
+    }
+    if (insertBefore) {
+      secOk.parentNode.insertBefore(artRow, insertBefore);
+    } else {
+      secOk.parentNode.appendChild(artRow);
+    }
+  }
+}
+
+// ── ACTUALIZAR CONTADORES ─────────────────────────────
+function actualizarContadores() {
+  const nQ = document.querySelectorAll('.art-row[data-quiebre="true"]').length;
+  const nOk = document.querySelectorAll('.art-row[data-quiebre="false"]').length;
+  document.getElementById('cnt-quiebre').textContent = nQ + ' artículo' + (nQ !== 1 ? 's' : '');
+  document.getElementById('cnt-ok').textContent = nOk + ' artículo' + (nOk !== 1 ? 's' : '');
+  document.getElementById('chip-quiebre').textContent = '⚠ ' + nQ + ' artículo' + (nQ !== 1 ? 's' : '') + ' con quiebre';
+  document.getElementById('chip-ok').textContent = '✅ ' + nOk + ' artículo' + (nOk !== 1 ? 's' : '') + ' con stock suficiente';
+}
+
+// ── FOOTER ────────────────────────────────────────────
+function actualizarFooter() {
+  let cambios = 0;
+  for (const key of Object.keys(ORIGINALES)) {
+    if (ACTUALES[key] !== ORIGINALES[key]) cambios++;
+  }
+  const pill = document.getElementById('changes-pill');
+  const btn = document.getElementById('btn-confirmar');
+  if (cambios > 0) {
+    pill.innerHTML = '<b>' + cambios + ' cambio' + (cambios !== 1 ? 's' : '') + ' pendiente' + (cambios !== 1 ? 's' : '') + '</b> — se aplicarán a los pedidos correspondientes';
+    btn.disabled = false;
+  } else {
+    pill.textContent = 'Sin cambios pendientes';
+    btn.disabled = true;
+  }
+}
+
+// ── CONFIRMAR ─────────────────────────────────────────
+function confirmarCambios() {
+  let cambios = 0;
+  for (const key of Object.keys(ORIGINALES)) {
+    if (ACTUALES[key] !== ORIGINALES[key]) cambios++;
+  }
+  // Aplicar: copiar actuales a originales
+  for (const key of Object.keys(ACTUALES)) {
+    ORIGINALES[key] = ACTUALES[key];
+  }
+  // Limpiar estilos de modificado
+  document.querySelectorAll('.qty-inp').forEach(inp => inp.classList.remove('modified'));
+  document.querySelectorAll('.desglose-row').forEach(r => r.classList.remove('modified'));
+  document.querySelectorAll('.qty-orig').forEach(el => {
+    el.classList.remove('changed');
+    const art = el.closest('.desglose-row').dataset.art;
+    const ped = el.closest('.desglose-row').dataset.ped;
+    const val = ORIGINALES[art + '_' + ped];
+    el.textContent = 'Original: ' + val;
+  });
+  actualizarFooter();
+  toast(cambios + ' cambio' + (cambios !== 1 ? 's' : '') + ' aplicado' + (cambios !== 1 ? 's' : '') + ' correctamente', 'ok');
+}
+
+// ── DESCARTAR ─────────────────────────────────────────
+function descartarCambios() {
+  let hayCambios = false;
+  for (const key of Object.keys(ORIGINALES)) {
+    if (ACTUALES[key] !== ORIGINALES[key]) { hayCambios = true; break; }
+  }
+  if (!hayCambios) { toast('Sin cambios que descartar'); return; }
+
+  // Restaurar
+  for (const key of Object.keys(ORIGINALES)) {
+    ACTUALES[key] = ORIGINALES[key];
+    const [art, ped] = key.split('_');
+    const inp = document.getElementById('qty-' + art + '-' + ped);
+    if (inp) {
+      inp.value = ORIGINALES[key];
+      inp.classList.remove('modified');
+      const row = document.getElementById('row-' + art + '-' + ped);
+      row.classList.remove('modified');
+      const origEl = document.getElementById('orig-' + art + '-' + ped);
+      origEl.classList.remove('changed');
+      origEl.textContent = 'Original: ' + ORIGINALES[key];
+    }
+  }
+  // Recalcular todos los artículos
+  Object.keys(ARTS).forEach(art => recalcularArt(art));
+  actualizarFooter();
+  toast('Cambios descartados');
+}
+
+// ── FILTRAR ───────────────────────────────────────────
+function filtrar(q) {
+  const term = q.toLowerCase().trim();
+  let visQ = 0, visOk = 0, cualquiera = false;
+  document.querySelectorAll('.art-row').forEach(row => {
+    const nombre = row.dataset.nombre.toLowerCase();
+    const visible = !term || nombre.includes(term);
+    row.style.display = visible ? '' : 'none';
+    if (visible) {
+      cualquiera = true;
+      if (row.dataset.quiebre === 'true') visQ++;
+      else visOk++;
+    }
+  });
+  document.getElementById('sec-quiebre-hdr').style.display = visQ > 0 ? '' : 'none';
+  document.getElementById('sec-ok-hdr').style.display = visOk > 0 ? '' : 'none';
+  document.getElementById('empty-state').style.display = cualquiera ? 'none' : '';
+}
+
+// ── TOAST ─────────────────────────────────────────────
+function toast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'on' + (type ? ' ' + type : '');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.className = '', 2600);
+}
+</script>
+</body>
+</html>
